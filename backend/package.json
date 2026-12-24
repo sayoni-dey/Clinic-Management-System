@@ -5,8 +5,8 @@
   "description": "Backend for the Clinic Management System",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js"
+    "start": "node index.js",
+    "dev": "node --watch index.js"
   },
   "type": "module",
   "dependencies": {
