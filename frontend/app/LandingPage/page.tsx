@@ -1,4 +1,16 @@
-import React from 'react';
+'use client';
+
+import { useCallback, useState, useSyncExternalStore } from 'react';
+import AuthModal from '../components/AuthModal';
+import {
+  clearAuthSession,
+  getAuthSnapshot,
+  getServerAuthSnapshot,
+  saveAuthSession,
+  subscribeToAuth,
+  type AuthMode,
+  type AuthSession,
+} from '../lib/auth';
 import { 
   Activity, 
   ShieldCheck, 
@@ -6,15 +18,27 @@ import {
   Cpu, 
   Workflow, 
   ArrowRight, 
-  Lock, 
   Database, 
-  FileSpreadsheet, 
   Pill, 
-  CheckCircle2, 
-  Globe 
+  CheckCircle2
 } from 'lucide-react';
 
 export default function LandingPage() {
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const session = useSyncExternalStore(
+    subscribeToAuth,
+    getAuthSnapshot,
+    getServerAuthSnapshot
+  );
+  const user = session?.user ?? null;
+
+  const closeAuth = useCallback(() => setAuthMode(null), []);
+
+  function handleAuthSuccess(result: AuthSession) {
+    saveAuthSession(result);
+    setAuthMode(null);
+  }
+
   return (
     <div className="min-h-screen bg-white text-slate-800 font-sans selection:bg-teal-500 selection:text-white">
       
@@ -36,15 +60,35 @@ export default function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-4">
-            <a href="#signin" className="text-sm font-semibold text-slate-700 hover:text-slate-900">
-              Sign In
-            </a>
-            <a 
-              href="#get-started" 
-              className="px-5 py-2.5 rounded-full bg-teal-800 text-white font-semibold text-sm hover:bg-teal-900 transition-all shadow-sm shadow-teal-900/10"
-            >
-              Sign Up
-            </a>
+            {user ? (
+              <>
+                <span className="text-sm font-semibold text-slate-700">{user.name}</span>
+                <button
+                  type="button"
+                  onClick={clearAuthSession}
+                  className="px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-all"
+                >
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setAuthMode('signin')}
+                  className="text-sm font-semibold text-slate-700 hover:text-slate-900"
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAuthMode('signup')}
+                  className="px-5 py-2.5 rounded-full bg-teal-800 text-white font-semibold text-sm hover:bg-teal-900 transition-all shadow-sm shadow-teal-900/10"
+                >
+                  Sign Up
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -68,13 +112,14 @@ export default function LandingPage() {
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
-            <a 
-              href="#get-started" 
+            <button 
+              type="button"
+              onClick={() => setAuthMode('signup')}
               className="w-full sm:w-auto px-8 py-4 rounded-full bg-teal-800 text-white font-semibold hover:bg-teal-900 transition-all shadow-md shadow-teal-900/20 flex items-center justify-center gap-2 group"
             >
               Get Started
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </a>
+            </button>
             <a 
               href="#contact" 
               className="w-full sm:w-auto px-8 py-4 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 transition-all shadow-sm"
@@ -310,12 +355,13 @@ export default function LandingPage() {
             Experience how CuraSync streamlines care delivery, reduces administrative burden, and elevates patient care.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <a 
-              href="#get-started" 
+            <button 
+              type="button"
+              onClick={() => setAuthMode('signup')}
               className="w-full sm:w-auto px-8 py-4 rounded-full bg-teal-800 text-white font-semibold hover:bg-teal-900 transition-all shadow-md shadow-teal-900/30"
             >
               Get Started Free
-            </a>
+            </button>
             <a 
               href="#demo" 
               className="w-full sm:w-auto px-8 py-4 rounded-full bg-slate-800 border border-slate-700 text-slate-200 font-semibold hover:bg-slate-700 transition-all"
@@ -385,6 +431,15 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {authMode && (
+        <AuthModal
+          mode={authMode}
+          onClose={closeAuth}
+          onSwitchMode={setAuthMode}
+          onSuccess={handleAuthSuccess}
+        />
+      )}
 
     </div>
   );
